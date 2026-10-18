@@ -1,0 +1,22 @@
+@tailwind components;
+@tailwind utilities;
+
+/* Small additions on top of the kit's CSS. */
+html { scroll-behavior: auto; }
+body { margin: 0; }
+
+/* MetForm icons without the Font Awesome font. */
+.mf-response-msg .fas::before { font-family: inherit; font-style: normal; font-weight: 700; display: inline-block; }
+.mf-response-msg .fa-check::before { content: "\2713"; }
+.mf-response-msg .fa-exclamation-triangle::before { content: "!"; }
+
+/* Native <select> laid over the kit's dropdown look (consultation form). */
+.mf_select__control { position: relative; }
+.kit-native-select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+.kit-native-select:focus-visible + * , .mf_select__control:focus-within { outline: 2px solid rgba(255, 96, 2, 0.5); outline-offset: 1px; }
+.mf-input-wrapper .kit-error { color: #d63638; font-size: 13px; margin-top: 6px; }
+form[aria-busy="true"] .metform-submit-btn { opacity: 0.6; pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animated { animation: none !important; }
+}
