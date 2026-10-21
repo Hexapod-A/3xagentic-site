@@ -3,8 +3,10 @@ import localFont from "next/font/local";
 import Header from "@/components/kit/Header";
 import Footer from "@/components/kit/Footer";
 import KitBehaviors from "@/components/kit/KitBehaviors";
+import MotionLayer from "@/components/kit/MotionLayer";
 import "./kit.css";
 import "./globals.css";
+import "./motion.css";
 
 // Self-hosted fonts (no network at build time): Tomorrow for headings, IBM Plex Mono for labels and buttons.
 // These are the Google Fonts files phones and Safari get on the kit demo (desktop Chrome gets a build with ~1% different widths).
@@ -48,6 +50,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main id="content" style={{ display: "contents" }}>{children}</main>
         <Footer />
         <KitBehaviors />
+        <MotionLayer />
       </body>
     </html>
   );

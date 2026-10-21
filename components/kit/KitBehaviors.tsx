@@ -17,40 +17,10 @@ function readSettings(el: Element): Settings {
 
 const reduceMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+// Entrance animations now live in MotionLayer (GSAP + ScrollTrigger), which reads the same
+// data-settings and also handles prefers-reduced-motion. Kept as a no-op so the call sites stay.
 function initAnimations(): () => void {
-  const els = Array.from(document.querySelectorAll<HTMLElement>(".elementor-invisible"));
-  const timers: number[] = [];
-  const reveal = (el: HTMLElement) => {
-    const s = readSettings(el);
-    const name = s._animation || s.animation || "fadeIn";
-    const delay = Number(s._animation_delay ?? s.animation_delay ?? 0) || 0;
-    const run = () => {
-      el.classList.remove("elementor-invisible");
-      if (!reduceMotion() && name !== "none") el.classList.add("animated", name);
-    };
-    if (delay && !reduceMotion()) timers.push(window.setTimeout(run, delay));
-    else run();
-  };
-  if (!("IntersectionObserver" in window)) {
-    els.forEach(reveal);
-    return () => {};
-  }
-  const io = new IntersectionObserver(
-    (entries) => {
-      for (const e of entries) {
-        if (e.isIntersecting) {
-          io.unobserve(e.target);
-          reveal(e.target as HTMLElement);
-        }
-      }
-    },
-    { threshold: 0 }
-  );
-  els.forEach((el) => io.observe(el));
-  return () => {
-    io.disconnect();
-    timers.forEach((t) => clearTimeout(t));
-  };
+  return () => {};
 }
 
 function formatNumber(v: number, decimals: number, delimiter: string) {
