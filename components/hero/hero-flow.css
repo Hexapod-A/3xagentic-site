@@ -1,0 +1,139 @@
+/* Hero flow illustration (components/hero/HeroFlow.tsx) */
+.elementor-122 .elementor-element.elementor-element-7b6f047.hero-flow-host,
+.elementor-122 .elementor-element.elementor-element-7b6f047.hero-flow-host:not(.elementor-motion-effects-element-type-background) {
+  background-color: #F1F1F1;
+  background-image: radial-gradient(rgba(20, 18, 16, 0.11) 1px, transparent 1.3px);
+  background-size: 22px 22px;
+  background-position: center center;
+  --justify-content: center;
+  --align-items: center;
+  overflow: hidden;
+}
+
+.hf {
+  --hf-orange: #FF9900;
+  --hf-ink: #141210;
+  position: relative;
+  width: 100%;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 28px;
+  box-sizing: border-box;
+}
+/* soft light behind the agent so the grid fades toward the centre */
+.hf::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(closest-side, rgba(241, 241, 241, 0.95), rgba(241, 241, 241, 0) 75%);
+  pointer-events: none;
+}
+
+.hf-stage {
+  position: relative;
+  width: 100%;
+  container-type: inline-size;
+}
+.hf-stage--h { max-width: 620px; aspect-ratio: 640 / 520; }
+.hf-stage--v { display: none; max-width: 340px; aspect-ratio: 340 / 430; }
+
+.hf-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.hf-line {
+  fill: none;
+  stroke: var(--hf-orange);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-dasharray: 5 7;
+  animation: hf-dash 1.1s linear infinite;
+}
+@keyframes hf-dash { to { stroke-dashoffset: -12; } }
+
+.hf-ends circle { fill: var(--hf-orange); }
+.hf-port { fill: #fff; stroke: var(--hf-orange); stroke-width: 2; }
+
+.hf-tile {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  border-radius: 24%;
+  box-shadow:
+    0 0 0 1px rgba(20, 18, 16, 0.05),
+    0 1px 2px rgba(20, 18, 16, 0.06),
+    0 10px 24px -10px rgba(20, 18, 16, 0.22);
+  animation: hf-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: var(--d, 0s);
+}
+.hf-tile img { width: 52%; height: 52%; object-fit: contain; display: block; }
+.hf-tile--gmail img { width: 54%; }
+.hf-tile--hubspot img, .hf-tile--stripe img { width: 46%; height: 46%; }
+.hf-tile--calendly img { width: 48%; height: 48%; }
+.hf-tile--n8n img { width: 58%; }
+.hf-tile--whatsapp img, .hf-tile--slack img { width: 50%; height: 50%; }
+
+.hf-agent {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9%;
+  background: #fff;
+  border-radius: 12%/ 18%;
+  box-shadow:
+    0 0 0 1px rgba(20, 18, 16, 0.06),
+    0 0 0 7px rgba(255, 153, 0, 0.07),
+    0 2px 4px rgba(20, 18, 16, 0.05),
+    0 24px 48px -18px rgba(20, 18, 16, 0.28);
+  animation: hf-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.hf-agent__mark { width: 68%; height: auto; display: block; }
+.hf-agent__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: max(10px, 1.75cqw);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #6b6863;
+  line-height: 1;
+}
+.hf-agent__status i {
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 50%;
+  background: var(--hf-orange);
+  box-shadow: 0 0 0 0 rgba(255, 153, 0, 0.5);
+  animation: hf-pulse 2.2s ease-out infinite;
+}
+@keyframes hf-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(255, 153, 0, 0.45); }
+  70%, 100% { box-shadow: 0 0 0 0.6em rgba(255, 153, 0, 0); }
+}
+@keyframes hf-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 767px) {
+  .hf { padding: 28px 16px; }
+  .hf-stage--h { display: none; }
+  .hf-stage--v { display: block; }
+  .hf-agent__status { font-size: max(9.5px, 2.9cqw); }
+  .hf-agent { border-radius: 14% / 22%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hf-line, .hf-tile, .hf-agent, .hf-agent__status i { animation: none; }
+}
