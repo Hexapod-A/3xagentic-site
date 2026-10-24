@@ -8,7 +8,7 @@
   overflow: hidden;
   background-color: #F5F5F3;
   background-image:
-    radial-gradient(ellipse 52% 46% at 50% 56%, rgba(255, 96, 2, 0.13) 0%, rgba(255, 96, 2, 0.055) 42%, rgba(255, 96, 2, 0) 72%),
+    radial-gradient(ellipse 52% 46% at 50% 56%, rgba(255, 96, 2, 0.035) 0%, rgba(255, 96, 2, 0.014) 42%, rgba(255, 96, 2, 0) 72%),
     radial-gradient(ellipse 90% 70% at 50% 60%, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0) 70%);
 }
 .elementor-122 .elementor-element.elementor-element-852ecf0.hero-v2-host::before {
@@ -100,8 +100,8 @@
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(12% 34% at 11% 50%, rgba(255, 96, 2, 0.09), rgba(255, 96, 2, 0) 72%),
-    radial-gradient(12% 34% at 89% 50%, rgba(255, 96, 2, 0.09), rgba(255, 96, 2, 0) 72%);
+    radial-gradient(12% 34% at 11% 50%, rgba(255, 96, 2, 0.06), rgba(255, 96, 2, 0) 72%),
+    radial-gradient(12% 34% at 89% 50%, rgba(255, 96, 2, 0.06), rgba(255, 96, 2, 0) 72%);
 }
 .hf-stage {
   position: relative;
@@ -124,7 +124,8 @@
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-dasharray: 5 7;
-  opacity: 0.9;
+  opacity: 1;
+  filter: none;
   animation: hf-dash 1.1s linear infinite;
 }
 @keyframes hf-dash { to { stroke-dashoffset: -12; } }
@@ -153,32 +154,32 @@
   pointer-events: none;
 }
 .hf-glass--edge {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.78);
-  box-shadow: 0 0 0 0.5px rgba(255, 120, 40, 0.24);
+  background: rgba(214, 222, 226, 0.01);
+  border: 1px solid rgba(236, 241, 244, 0.32);
+  box-shadow: 0 0 0 0.5px rgba(60, 74, 84, 0.075);
 }
 .hf-glass--back {
-  background: rgba(255, 200, 165, 0.24);
-  border: 1px solid rgba(255, 140, 70, 0.34);
+  background: rgba(225, 231, 234, 0.06);
+  border: 1px solid rgba(90, 100, 108, 0.16);
   box-shadow:
-    0 0 0 1px rgba(20, 18, 16, 0.04),
-    0 16px 22px -12px rgba(20, 18, 16, 0.30),
-    0 30px 40px -24px rgba(255, 96, 2, 0.30);
+    0 0 0 1px rgba(20, 18, 16, 0.03),
+    0 14px 18px -12px rgba(20, 18, 16, 0.22);
 }
 .hf-glass--front {
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  background: linear-gradient(150deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.12) 48%, rgba(255, 255, 255, 0.2) 100%);
-  -webkit-backdrop-filter: blur(8px) saturate(200%) brightness(1.04);
-  backdrop-filter: blur(8px) saturate(200%) brightness(1.04);
-  border: 1px solid rgba(255, 255, 255, 0.92);
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.06) 46%, rgba(230, 236, 240, 0.12) 100%);
+  -webkit-backdrop-filter: blur(2.5px) saturate(130%);
+  backdrop-filter: blur(2.5px) saturate(130%);
+  border: 1px solid rgba(255, 255, 255, 0.95);
   box-shadow:
-    inset 0 1px 1px #fff,
-    inset 0 -1px 2px rgba(255, 96, 2, 0.2),
-    inset 0 0 12px rgba(255, 255, 255, 0.45),
-    0 0 0 1px rgba(20, 18, 16, 0.06);
+    inset 0 1px 0.5px #fff,
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.55),
+    inset 0 0 10px rgba(60, 74, 84, 0.10),
+    inset 0 -6px 10px -6px rgba(40, 52, 60, 0.16),
+    0 0 0 1px rgba(30, 36, 40, 0.12);
 }
 /* specular streak across the top-left */
 .hf-glass--front::before {
@@ -189,8 +190,8 @@
   width: 84%;
   height: 150%;
   transform: rotate(28deg);
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.95) 46%, rgba(255, 255, 255, 0) 72%);
-  opacity: 0.8;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0.55) 37%, #fff 41%, rgba(255, 255, 255, 0.9) 45%, rgba(255, 255, 255, 0) 50%, rgba(255, 255, 255, 0) 61%, rgba(255, 255, 255, 0.9) 63.5%, rgba(255, 255, 255, 0) 66.5%);
+  opacity: 0.85;
   z-index: 2;
 }
 /* top light + warm refraction from the glow along the lower edge */
@@ -200,8 +201,8 @@
   inset: 0;
   border-radius: inherit;
   background:
-    radial-gradient(120% 60% at 50% 0%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 50%),
-    radial-gradient(90% 40% at 50% 105%, rgba(255, 96, 2, 0.22), rgba(255, 96, 2, 0) 70%);
+    radial-gradient(120% 40% at 50% 0%, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0) 45%),
+    linear-gradient(to top, rgba(50, 62, 70, 0.07), rgba(50, 62, 70, 0) 30%);
   z-index: 2;
 }
 .hf-tile img {
@@ -224,45 +225,62 @@
   perspective: 900px;
   animation: hf-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
+.hf-agent::before {
+  content: "";
+  position: absolute;
+  inset: -4% -3%;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(20, 18, 16, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(20, 18, 16, 0.07) 1px, transparent 1px);
+  background-size: 22px 22px;
+  background-position: center;
+  -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 70%, transparent 100%);
+}
 /* the agent centrepiece: a larger, thicker water-glass cuboid (same build as the tiles) */
 .hf-agent__body {
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  will-change: transform;
 }
 .hf-agent .hf-glass { border-radius: 15% / 20%; }
 .hf-agent .hf-glass--back {
   box-shadow:
-    0 0 0 1px rgba(20, 18, 16, 0.04),
-    0 24px 34px -16px rgba(20, 18, 16, 0.32),
-    0 44px 60px -30px rgba(255, 96, 2, 0.36);
+    0 0 0 1px rgba(20, 18, 16, 0.03),
+    0 18px 24px -16px rgba(20, 18, 16, 0.22);
 }
 .hf-agent__front {
   flex-direction: column;
   gap: 10%;
-  background: linear-gradient(150deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.34) 50%, rgba(255, 255, 255, 0.46) 100%);
-  -webkit-backdrop-filter: blur(12px) saturate(190%) brightness(1.05);
-  backdrop-filter: blur(12px) saturate(190%) brightness(1.05);
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.02) 40%, rgba(255, 255, 255, 0) 70%, rgba(220, 228, 234, 0.12) 100%);
+  -webkit-backdrop-filter: blur(1.5px) saturate(125%);
+  backdrop-filter: blur(1.5px) saturate(125%);
   box-shadow:
-    inset 0 1.5px 1px #fff,
-    inset 0 -2px 3px rgba(255, 96, 2, 0.18),
-    inset 0 0 18px rgba(255, 255, 255, 0.5),
-    0 0 0 1px rgba(20, 18, 16, 0.06),
-    0 0 0 9px rgba(255, 96, 2, 0.06);
+    inset 0 2px 1px -0.5px #fff,
+    inset 0 0 0 2px rgba(255, 255, 255, 0.6),
+    inset 2px 0 3px -1px rgba(255, 255, 255, 0.9),
+    inset 0 0 22px rgba(52, 66, 76, 0.10),
+    inset 0 -14px 18px -12px rgba(36, 48, 56, 0.20),
+    inset -10px 0 16px -12px rgba(36, 48, 56, 0.16),
+    0 0 0 1px rgba(30, 36, 40, 0.14);
 }
 .hf-agent__front::before {
-  left: -8%;
+  left: -2%;
   top: -90%;
-  width: 34%;
+  width: 56%;
   height: 280%;
   transform: rotate(32deg);
-  opacity: 0.7;
+  opacity: 1;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 22%, rgba(120, 136, 148, 0.07) 30%, rgba(255, 255, 255, 0.6) 35%, #fff 39%, rgba(255, 255, 255, 0.92) 43%, rgba(255, 255, 255, 0) 48%, rgba(120, 136, 148, 0.06) 56%, rgba(255, 255, 255, 0) 60%, rgba(255, 255, 255, 0.95) 62.5%, rgba(255, 255, 255, 0) 65.5%);
 }
 .hf-agent__front::after {
   background:
-    radial-gradient(110% 50% at 50% 0%, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 50%),
-    radial-gradient(80% 36% at 50% 106%, rgba(255, 96, 2, 0.2), rgba(255, 96, 2, 0) 70%);
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.85) 0, rgba(255, 255, 255, 0.35) 5%, rgba(255, 255, 255, 0) 16%),
+    radial-gradient(70% 22% at 50% 0%, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 100%),
+    linear-gradient(to top, rgba(40, 52, 60, 0.08), rgba(40, 52, 60, 0) 26%);
 }
 .hf-agent__mark {
   position: relative;
@@ -325,8 +343,8 @@
   .hf::before {
     inset: 0;
     background:
-      radial-gradient(38% 11% at 50% 11%, rgba(255, 96, 2, 0.09), rgba(255, 96, 2, 0) 72%),
-      radial-gradient(38% 11% at 50% 89%, rgba(255, 96, 2, 0.09), rgba(255, 96, 2, 0) 72%);
+      radial-gradient(38% 11% at 50% 11%, rgba(255, 96, 2, 0.06), rgba(255, 96, 2, 0) 72%),
+      radial-gradient(38% 11% at 50% 89%, rgba(255, 96, 2, 0.06), rgba(255, 96, 2, 0) 72%);
   }
   .elementor-122 .hero-v2 .elementor-element.elementor-element-6250f13 .elementor-button { min-width: 200px; }
 }
