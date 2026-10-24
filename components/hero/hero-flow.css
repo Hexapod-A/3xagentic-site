@@ -225,7 +225,7 @@
   perspective: 900px;
   animation: hf-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
-/* middle box is a frosted fill (not see-through): no grid layer under it */
+/* middle box is a neutral white frosted fill (not see-through): no grid layer under it */
 /* the agent centrepiece: a larger, thicker water-glass cuboid (same build as the tiles) */
 .hf-agent__body {
   position: absolute;
@@ -234,8 +234,8 @@
 }
 .hf-agent .hf-glass { border-radius: 15% / 20%; }
 .hf-agent .hf-glass--back {
-  background: rgba(255, 238, 226, 0.55);
-  border-color: rgba(255, 150, 90, 0.18);
+  background: rgba(238, 240, 242, 0.6);
+  border-color: rgba(150, 158, 164, 0.2);
   /* soft warm orange drop shadow (bumped slightly per John) */
   box-shadow:
     0 0 0 1px rgba(20, 18, 16, 0.03),
@@ -243,19 +243,19 @@
     0 6px 18px rgba(255, 96, 2, 0.08);
 }
 .hf-agent .hf-glass--edge {
-  background: rgba(255, 236, 222, 0.16);
-  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(240, 242, 244, 0.22);
+  border-color: rgba(255, 255, 255, 0.6);
 }
 .hf-agent__front {
   flex-direction: column;
   gap: 10%;
-  /* soft frosted fill with a slight orange tint */
+  /* clean neutral white frosted glass: no orange tint. grayscale() in the backdrop
+     filter keeps the orange drop shadow / page glow behind the box from bleeding into the face */
   background:
     linear-gradient(150deg, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0) 45%),
-    linear-gradient(rgba(255, 96, 2, 0.12), rgba(255, 96, 2, 0.06)),
-    linear-gradient(rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.6));
-  -webkit-backdrop-filter: blur(12px) saturate(140%);
-  backdrop-filter: blur(12px) saturate(140%);
+    linear-gradient(rgba(252, 253, 254, 0.78), rgba(246, 248, 250, 0.74));
+  -webkit-backdrop-filter: blur(12px) grayscale(1);
+  backdrop-filter: blur(12px) grayscale(1);
   /* no inner shadow: only a thin 1px light rim + the outer hairline edge */
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.75),
