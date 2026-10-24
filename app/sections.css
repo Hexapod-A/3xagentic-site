@@ -92,10 +92,13 @@
 }
 .x3-tslider .x3-tslider__group > .e-con {
   flex: 0 0 auto !important;
-  width: 460px !important;
+  width: 520px !important;
   max-width: none !important;
+  height: auto !important;
   border: 1px solid rgba(136, 138, 152, 0.55);
 }
+/* narrower cards than the old grid: keep air between the coloured header and the quote */
+.x3-tslider .x3-tslider__group > .e-con > .e-con:nth-child(2) { padding-top: 22px !important; }
 @media (max-width: 767px) {
   .x3-tslider .x3-tslider__group > .e-con { width: 300px !important; }
   .x3-tslider__group { gap: 14px; padding-right: 14px; }
@@ -124,7 +127,7 @@
   mix-blend-mode: normal !important;
   border-radius: 50%;
   background:
-    radial-gradient(34% 58% at 16% 42%, rgba(255, 96, 2, 0.62), rgba(255, 96, 2, 0) 72%),
+    radial-gradient(34% 58% at 16% 42%, rgba(255, 96, 2, 0.55), rgba(255, 96, 2, 0) 72%),
     radial-gradient(30% 52% at 84% 60%, rgba(255, 96, 2, 0.48), rgba(255, 96, 2, 0) 72%),
     radial-gradient(26% 46% at 52% 34%, rgba(255, 170, 90, 0.55), rgba(255, 170, 90, 0) 72%),
     radial-gradient(28% 50% at 40% 78%, rgba(20, 18, 16, 0.2), rgba(20, 18, 16, 0) 72%) !important;

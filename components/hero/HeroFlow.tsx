@@ -6,7 +6,7 @@ import "./hero-flow.css";
 
 /*
   Hero illustration: the 3x Agentic agent in the centre, orange dashed lines
-  flowing out to glossy tool tiles on both sides (desktop) or above and below
+  flowing out to 3D water-glass tool tiles on both sides (desktop) or above and below
   (mobile). Each tile drifts slowly on its own path; the line ends are
   recomputed every frame so the dashes stay attached to the tiles.
   prefers-reduced-motion: no drift and no dash flow.
@@ -31,9 +31,19 @@ const RIGHT: Tool[] = [
 ];
 
 type Box = { x: number; y: number; w: number; h: number };
-type FlowNode = { tool: Tool; c: Pt };
+type FlowNode = { tool: Tool; c: Pt; tilt?: [number, number] };
 type Line = { tile: number; d0: Pt; c1: Pt; c2: Pt; end: Pt };
 type Layout = { w: number; h: number; size: number; agent: Box; nodes: FlowNode[]; lines: Line[] };
+
+/* Base 3D tilt per tile: each glass cuboid leans toward the agent so its side and
+   top/bottom faces show (rotateX, rotateY in degrees). */
+function withTilt(l: Layout, kx: number, ky: number): Layout {
+  const cx = l.w / 2, cy = l.agent.y + l.agent.h / 2;
+  l.nodes.forEach((n) => {
+    n.tilt = [((cy - n.c[1]) / (l.h / 2)) * kx, ((cx - n.c[0]) / (l.w / 2)) * ky];
+  });
+  return l;
+}
 
 /* Desktop stage 960 x 440: tiles on two gentle arcs, agent in the middle. */
 function desktop(): Layout {
@@ -88,11 +98,16 @@ function mobile(): Layout {
   return { w, h, size, agent, nodes, lines };
 }
 
-const D = desktop();
-const M = mobile();
+const D = withTilt(desktop(), 18, 30);
+const M = withTilt(mobile(), 20, 26);
 
 const pct = (v: number, of: number) => `${(v / of) * 100}%`;
 const f = (n: number) => Math.round(n * 10) / 10;
+const tileTf = (n: FlowNode, x: number, y: number, r: number, rx: number, ry: number) => {
+  const [bx, by] = n.tilt || [0, 0];
+  return `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotateX(${(bx + rx).toFixed(2)}deg) rotateY(${(by + ry).toFixed(2)}deg) rotateZ(${r.toFixed(2)}deg)`;
+};
+const DEPTH = 13; // glass thickness in px (stacked edge layers)
 const pathD = (l: Line, dx: number, dy: number) =>
   `M${l.d0[0]} ${l.d0[1]} C ${l.c1[0]} ${l.c1[1]}, ${f(l.c2[0] + dx)} ${f(l.c2[1] + dy)}, ${f(l.end[0] + dx)} ${f(l.end[1] + dy)}`;
 
@@ -117,13 +132,16 @@ const DRIFT: Drift[] = Array.from({ length: 10 }, (_, i) => {
     p1: r() * TAU, p2: r() * TAU, p3: r() * TAU, p4: r() * TAU
   };
 });
-function drift(i: number, t: number): [number, number, number] {
+function drift(i: number, t: number): [number, number, number, number, number] {
   const k = DRIFT[i % DRIFT.length];
   const TAU = Math.PI * 2;
   const x = k.ax * Math.sin((TAU * t) / k.px + k.p1) + 0.35 * k.ax * Math.sin((TAU * t) / (k.px * 0.57) + k.p4);
   const y = k.ay * Math.sin((TAU * t) / k.py + k.p2) + 0.3 * k.ay * Math.sin((TAU * t) / (k.py * 0.63) + k.p1);
-  const r = k.ar * Math.sin((TAU * t) / k.pr + k.p3);
-  return [x, y, r];
+  const r = k.ar * 0.6 * Math.sin((TAU * t) / k.pr + k.p3);
+  // gentle 3D sway so the light and the side faces shift as the tile floats
+  const rx = 4 * Math.sin((TAU * t) / (k.py * 1.3) + k.p4);
+  const ry = 5 * Math.sin((TAU * t) / (k.px * 1.2) + k.p3);
+  return [x, y, r, rx, ry];
 }
 
 function Stage({ layout, kind }: { layout: Layout; kind: "h" | "v" }) {
@@ -146,8 +164,14 @@ function Stage({ layout, kind }: { layout: Layout; kind: "h" | "v" }) {
           style={{ left: pct(n.c[0] - size / 2, w), top: pct(n.c[1] - size / 2, h), width: pct(size, w), height: pct(size, h), "--d": `${0.15 + i * 0.07}s` } as CSSProperties}
           title={n.tool.name}
         >
-          <span className="hf-tile__body">
-            <img src={`/img/tools/${n.tool.id}.svg`} alt="" width={40} height={40} decoding="async" />
+          <span className="hf-tile__body" style={{ transform: tileTf(n, 0, 0, 0, 0, 0) }}>
+            <span className="hf-glass hf-glass--back" style={{ transform: `translateZ(-${DEPTH}px)` }} />
+            {Array.from({ length: DEPTH - 1 }, (_, k) => (
+              <span key={k} className="hf-glass hf-glass--edge" style={{ transform: `translateZ(-${k + 1}px)` }} />
+            ))}
+            <span className="hf-glass hf-glass--front">
+              <img src={`/img/tools/${n.tool.id}.svg`} alt="" width={40} height={40} decoding="async" />
+            </span>
           </span>
         </span>
       ))}
@@ -184,9 +208,9 @@ export default function HeroFlow() {
         const tiles = s.node.querySelectorAll<HTMLElement>(".hf-tile__body");
         const offs: [number, number][] = [];
         tiles.forEach((body, i) => {
-          const [x, y, r] = drift(i, t);
+          const [x, y, r, rx, ry] = drift(i, t);
           offs[i] = [x, y];
-          body.style.transform = `translate3d(${(x * scale).toFixed(2)}px, ${(y * scale).toFixed(2)}px, 0) rotate(${r.toFixed(2)}deg)`;
+          body.style.transform = tileTf(s.layout.nodes[i], x * scale, y * scale, r, rx, ry);
         });
         s.node.querySelectorAll<SVGPathElement>("path.hf-line").forEach((p) => {
           const li = Number(p.dataset.line);
@@ -214,9 +238,9 @@ export default function HeroFlow() {
     };
     const reset = () => {
       stop();
-      el.querySelectorAll<HTMLElement>(".hf-tile__body").forEach((b) => { b.style.transform = ""; });
       for (const s of stages) {
         if (!s.node) continue;
+        s.node.querySelectorAll<HTMLElement>(".hf-tile__body").forEach((b, i) => { b.style.transform = tileTf(s.layout.nodes[i], 0, 0, 0, 0, 0); });
         s.node.querySelectorAll<SVGPathElement>("path.hf-line").forEach((p) => p.setAttribute("d", pathD(s.layout.lines[Number(p.dataset.line)], 0, 0)));
         s.node.querySelectorAll<SVGCircleElement>("circle.hf-end").forEach((c) => {
           const l = s.layout.lines[Number(c.dataset.line)];

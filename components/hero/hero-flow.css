@@ -84,11 +84,23 @@
   --hf-orange: #FF6002;
   --hf-ink: #141210;
   position: relative;
+  isolation: isolate;
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
+}
+/* warm glow behind the tile columns so the glass has something to refract */
+.hf::before {
+  content: "";
+  position: absolute;
+  inset: -4% 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(15% 46% at 11% 50%, rgba(255, 96, 2, 0.26), rgba(255, 96, 2, 0) 72%),
+    radial-gradient(15% 46% at 89% 50%, rgba(255, 96, 2, 0.26), rgba(255, 96, 2, 0) 72%);
 }
 .hf-stage {
   position: relative;
@@ -123,54 +135,77 @@
   animation: hf-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   animation-delay: var(--d, 0s);
 }
+.hf-tile { perspective: 420px; }
+/* 3D water-glass cuboid: a translucent front face, stacked edge layers for the glass
+   thickness (the side faces show because each tile leans toward the agent), and a
+   tinted back face that carries the contact shadow. */
 .hf-tile__body {
   position: absolute;
   inset: 0;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.hf-glass {
+  position: absolute;
+  inset: 0;
+  border-radius: 24%;
+  pointer-events: none;
+}
+.hf-glass--edge {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow: 0 0 0 0.5px rgba(255, 120, 40, 0.24);
+}
+.hf-glass--back {
+  background: rgba(255, 200, 165, 0.24);
+  border: 1px solid rgba(255, 140, 70, 0.34);
+  box-shadow:
+    0 0 0 1px rgba(20, 18, 16, 0.04),
+    0 16px 22px -12px rgba(20, 18, 16, 0.30),
+    0 30px 40px -24px rgba(255, 96, 2, 0.30);
+}
+.hf-glass--front {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 26%;
-  background:
-    radial-gradient(120% 90% at 50% 0%, #ffffff 0%, #ffffff 38%, rgba(255, 255, 255, 0) 70%),
-    linear-gradient(180deg, #ffffff 0%, #f6f6f4 52%, #e9e8e4 100%);
-  box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 1),
-    inset 0 -2px 3px rgba(20, 18, 16, 0.07),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.7),
-    0 0 0 1px rgba(20, 18, 16, 0.07),
-    0 1px 1px rgba(20, 18, 16, 0.06),
-    0 4px 8px -2px rgba(20, 18, 16, 0.10),
-    0 14px 26px -10px rgba(20, 18, 16, 0.26),
-    0 30px 44px -26px rgba(20, 18, 16, 0.30);
-  will-change: transform;
   overflow: hidden;
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.12) 48%, rgba(255, 255, 255, 0.2) 100%);
+  -webkit-backdrop-filter: blur(8px) saturate(200%) brightness(1.04);
+  backdrop-filter: blur(8px) saturate(200%) brightness(1.04);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    inset 0 1px 1px #fff,
+    inset 0 -1px 2px rgba(255, 96, 2, 0.2),
+    inset 0 0 12px rgba(255, 255, 255, 0.45),
+    0 0 0 1px rgba(20, 18, 16, 0.06);
 }
-/* top sheen */
-.hf-tile__body::before {
+/* specular streak across the top-left */
+.hf-glass--front::before {
   content: "";
   position: absolute;
-  left: 7%;
-  right: 7%;
-  top: 2.5%;
-  height: 40%;
-  border-radius: 46% 46% 40% 40% / 60% 60% 40% 40%;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.18) 60%, rgba(255, 255, 255, 0) 100%);
+  left: -34%;
+  top: -64%;
+  width: 84%;
+  height: 150%;
+  transform: rotate(28deg);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.95) 46%, rgba(255, 255, 255, 0) 72%);
+  opacity: 0.8;
   z-index: 2;
-  pointer-events: none;
 }
-/* faint diagonal glint */
-.hf-tile__body::after {
+/* top light + warm refraction from the glow along the lower edge */
+.hf-glass--front::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0) 40%, rgba(255, 255, 255, 0.28) 50%, rgba(255, 255, 255, 0) 60%);
+  background:
+    radial-gradient(120% 60% at 50% 0%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 50%),
+    radial-gradient(90% 40% at 50% 105%, rgba(255, 96, 2, 0.22), rgba(255, 96, 2, 0) 70%);
   z-index: 2;
-  pointer-events: none;
 }
 .hf-tile img {
   position: relative;
-  z-index: 1;
+  z-index: 3;
   width: 50%;
   height: 50%;
   object-fit: contain;
@@ -245,10 +280,16 @@
   .hf-stage--v { display: block; }
   .hf-agent__status { font-size: max(9.5px, 2.9cqw); }
   .hf-agent { border-radius: 14% / 22%; }
+  .hf::before {
+    inset: 0;
+    background:
+      radial-gradient(50% 15% at 50% 11%, rgba(255, 96, 2, 0.24), rgba(255, 96, 2, 0) 72%),
+      radial-gradient(50% 15% at 50% 89%, rgba(255, 96, 2, 0.24), rgba(255, 96, 2, 0) 72%);
+  }
   .elementor-122 .hero-v2 .elementor-element.elementor-element-6250f13 .elementor-button { min-width: 200px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .hf-line, .hf-tile, .hf-agent, .hf-agent__status i { animation: none; }
-  .hf-tile__body { transform: none !important; will-change: auto; }
+  .hf-tile__body { will-change: auto; }
 }
