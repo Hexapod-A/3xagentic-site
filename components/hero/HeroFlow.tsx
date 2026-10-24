@@ -1,14 +1,19 @@
+"use client";
+
+import { useEffect, useRef } from "react";
 import type { CSSProperties } from "react";
 import "./hero-flow.css";
 
 /*
   Hero illustration: the 3x Agentic agent in the centre, orange dashed lines
-  flowing out to the tools on both sides (desktop) or above and below (mobile).
-  Pure SVG + CSS. The dashes move with stroke-dashoffset; prefers-reduced-motion
-  stops them. Geometry lives in viewBox units, tiles are placed in % of the stage.
+  flowing out to glossy tool tiles on both sides (desktop) or above and below
+  (mobile). Each tile drifts slowly on its own path; the line ends are
+  recomputed every frame so the dashes stay attached to the tiles.
+  prefers-reduced-motion: no drift and no dash flow.
 */
 
 type Tool = { id: string; name: string };
+type Pt = [number, number];
 
 const LEFT: Tool[] = [
   { id: "gmail", name: "Gmail" },
@@ -25,89 +30,226 @@ const RIGHT: Tool[] = [
   { id: "n8n", name: "n8n" }
 ];
 
-// Desktop stage: 640 x 520
-const DW = 640, DH = 520, DT = 64, DY = [60, 160, 260, 360, 460];
-const DLX = 48, DRX = 592; // tile centres
-const DA = { x: 220, y: 196, w: 200, h: 128 }; // agent box
+type Box = { x: number; y: number; w: number; h: number };
+type FlowNode = { tool: Tool; c: Pt };
+type Line = { tile: number; d0: Pt; c1: Pt; c2: Pt; end: Pt };
+type Layout = { w: number; h: number; size: number; agent: Box; nodes: FlowNode[]; lines: Line[] };
 
-// Mobile stage: 340 x 430
-const MW = 340, MH = 430, MT = 56, MX = [50, 130, 210, 290];
-const MTY = 40, MBY = 390;
-const MA = { x: 86, y: 165, w: 168, h: 100 };
-
-const pct = (v: number, of: number) => `${(v / of) * 100}%`;
-
-function Tile({ tool, cx, cy, size, w, h, i }: { tool: Tool; cx: number; cy: number; size: number; w: number; h: number; i: number }) {
-  return (
-    <span
-      className={`hf-tile hf-tile--${tool.id}`}
-      style={{ left: pct(cx - size / 2, w), top: pct(cy - size / 2, h), width: pct(size, w), height: pct(size, h), "--d": `${0.15 + i * 0.07}s` } as CSSProperties}
-      title={tool.name}
-    >
-      <img src={`/img/tools/${tool.id}.svg`} alt="" width={40} height={40} decoding="async" />
-    </span>
-  );
+/* Desktop stage 960 x 440: tiles on two gentle arcs, agent in the middle. */
+function desktop(): Layout {
+  const w = 960, h = 440, size = 64;
+  const agent: Box = { x: 370, y: 154, w: 220, h: 132 };
+  const ys = [44, 132, 220, 308, 396];
+  const xs = [160, 98, 76, 98, 160];
+  const nodes: FlowNode[] = [];
+  const lines: Line[] = [];
+  const cy = agent.y + agent.h / 2;
+  LEFT.forEach((tool, i) => {
+    const c: Pt = [xs[i], ys[i]];
+    nodes.push({ tool, c });
+    const sy = cy + (i - 2) * 16;
+    const end: Pt = [c[0] + size / 2 + 7, c[1]];
+    lines.push({ tile: nodes.length - 1, d0: [agent.x, sy], c1: [agent.x - 80, sy], c2: [end[0] + 90, end[1]], end });
+  });
+  RIGHT.forEach((tool, i) => {
+    const c: Pt = [w - xs[i], ys[i]];
+    nodes.push({ tool, c });
+    const sy = cy + (i - 2) * 16;
+    const end: Pt = [c[0] - size / 2 - 7, c[1]];
+    lines.push({ tile: nodes.length - 1, d0: [agent.x + agent.w, sy], c1: [agent.x + agent.w + 80, sy], c2: [end[0] - 90, end[1]], end });
+  });
+  return { w, h, size, agent, nodes, lines };
 }
 
-function Agent({ box, w, h }: { box: { x: number; y: number; w: number; h: number }; w: number; h: number }) {
+/* Mobile stage 340 x 440: four tools above the agent, four below. */
+function mobile(): Layout {
+  const w = 340, h = 440, size = 58;
+  const agent: Box = { x: 84, y: 168, w: 172, h: 104 };
+  const xs = [46, 128, 212, 294];
+  const top = [56, 44, 44, 56];
+  const bottom = [384, 396, 396, 384];
+  const nodes: FlowNode[] = [];
+  const lines: Line[] = [];
+  const cx = agent.x + agent.w / 2;
+  LEFT.slice(0, 4).forEach((tool, i) => {
+    const c: Pt = [xs[i], top[i]];
+    nodes.push({ tool, c });
+    const sx = cx + (i - 1.5) * 20;
+    const end: Pt = [c[0], c[1] + size / 2 + 7];
+    lines.push({ tile: nodes.length - 1, d0: [sx, agent.y], c1: [sx, agent.y - 48], c2: [end[0], end[1] + 52], end });
+  });
+  RIGHT.slice(0, 4).forEach((tool, i) => {
+    const c: Pt = [xs[i], bottom[i]];
+    nodes.push({ tool, c });
+    const sx = cx + (i - 1.5) * 20;
+    const end: Pt = [c[0], c[1] - size / 2 - 7];
+    lines.push({ tile: nodes.length - 1, d0: [sx, agent.y + agent.h], c1: [sx, agent.y + agent.h + 48], c2: [end[0], end[1] - 52], end });
+  });
+  return { w, h, size, agent, nodes, lines };
+}
+
+const D = desktop();
+const M = mobile();
+
+const pct = (v: number, of: number) => `${(v / of) * 100}%`;
+const f = (n: number) => Math.round(n * 10) / 10;
+const pathD = (l: Line, dx: number, dy: number) =>
+  `M${l.d0[0]} ${l.d0[1]} C ${l.c1[0]} ${l.c1[1]}, ${f(l.c2[0] + dx)} ${f(l.c2[1] + dy)}, ${f(l.end[0] + dx)} ${f(l.end[1] + dy)}`;
+
+/* Per-tile drift: own periods (6–12 s), amplitudes and phases, from a fixed seed. */
+type Drift = { px: number; py: number; pr: number; ax: number; ay: number; ar: number; p1: number; p2: number; p3: number; p4: number };
+function seeded(seed: number) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const DRIFT: Drift[] = Array.from({ length: 10 }, (_, i) => {
+  const r = seeded(17 + i * 101);
+  const TAU = Math.PI * 2;
+  return {
+    px: 6 + r() * 6, py: 6 + r() * 6, pr: 7 + r() * 5,
+    ax: 3 + r() * 3.5, ay: 3.5 + r() * 3, ar: 1.5 + r() * 2.5,
+    p1: r() * TAU, p2: r() * TAU, p3: r() * TAU, p4: r() * TAU
+  };
+});
+function drift(i: number, t: number): [number, number, number] {
+  const k = DRIFT[i % DRIFT.length];
+  const TAU = Math.PI * 2;
+  const x = k.ax * Math.sin((TAU * t) / k.px + k.p1) + 0.35 * k.ax * Math.sin((TAU * t) / (k.px * 0.57) + k.p4);
+  const y = k.ay * Math.sin((TAU * t) / k.py + k.p2) + 0.3 * k.ay * Math.sin((TAU * t) / (k.py * 0.63) + k.p1);
+  const r = k.ar * Math.sin((TAU * t) / k.pr + k.p3);
+  return [x, y, r];
+}
+
+function Stage({ layout, kind }: { layout: Layout; kind: "h" | "v" }) {
+  const { w, h, size, agent, nodes, lines } = layout;
   return (
-    <span className="hf-agent" style={{ left: pct(box.x, w), top: pct(box.y, h), width: pct(box.w, w), height: pct(box.h, h) }}>
-      <img className="hf-agent__mark" src="/img/logo1s.webp" alt="" width={1500} height={235} decoding="async" />
-      <span className="hf-agent__status"><i aria-hidden="true" />AI agent</span>
-    </span>
+    <div className={`hf-stage hf-stage--${kind}`} data-w={w} aria-hidden="true">
+      <svg className="hf-svg" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid meet">
+        {lines.map((l, i) => (
+          <path key={`p${i}`} className="hf-line" data-tile={l.tile} data-line={i} d={pathD(l, 0, 0)} style={{ animationDelay: `${-(i % 5) * 0.23 - (i >= 5 ? 0.1 : 0)}s` }} />
+        ))}
+        {lines.map((l, i) => (
+          <circle key={`c${i}`} className="hf-end" data-tile={l.tile} data-line={i} cx={l.end[0]} cy={l.end[1]} r="2.6" />
+        ))}
+      </svg>
+      {nodes.map((n, i) => (
+        <span
+          key={n.tool.id}
+          className={`hf-tile hf-tile--${n.tool.id}`}
+          data-i={i}
+          style={{ left: pct(n.c[0] - size / 2, w), top: pct(n.c[1] - size / 2, h), width: pct(size, w), height: pct(size, h), "--d": `${0.15 + i * 0.07}s` } as CSSProperties}
+          title={n.tool.name}
+        >
+          <span className="hf-tile__body">
+            <img src={`/img/tools/${n.tool.id}.svg`} alt="" width={40} height={40} decoding="async" />
+          </span>
+        </span>
+      ))}
+      <span className="hf-agent" style={{ left: pct(agent.x, w), top: pct(agent.y, h), width: pct(agent.w, w), height: pct(agent.h, h) }}>
+        <img className="hf-agent__mark" src="/img/logo1s.webp" alt="" width={1500} height={235} decoding="async" />
+        <span className="hf-agent__status"><i aria-hidden="true" />AI agent</span>
+      </span>
+    </div>
   );
 }
 
 export default function HeroFlow() {
-  const all = [...LEFT, ...RIGHT].map((t) => t.name).join(", ");
-  const ly = DA.y + DA.h / 2;
-  return (
-    <div className="hf" role="img" aria-label={`The 3x Agentic AI agent connected to ${all}`}>
-      {/* Desktop and tablet: tools on the left and right */}
-      <div className="hf-stage hf-stage--h" aria-hidden="true">
-        <svg className="hf-svg" viewBox={`0 0 ${DW} ${DH}`} preserveAspectRatio="xMidYMid meet">
-          {DY.map((y, i) => (
-            <path key={`l${i}`} className="hf-line" style={{ animationDelay: `${-i * 0.23}s` }}
-              d={`M${DA.x} ${ly + (i - 2) * 14} C ${DA.x - 70} ${ly + (i - 2) * 14}, ${DLX + 108} ${y}, ${DLX + DT / 2 + 6} ${y}`} />
-          ))}
-          {DY.map((y, i) => (
-            <path key={`r${i}`} className="hf-line" style={{ animationDelay: `${-i * 0.23 - 0.1}s` }}
-              d={`M${DA.x + DA.w} ${ly + (i - 2) * 14} C ${DA.x + DA.w + 70} ${ly + (i - 2) * 14}, ${DRX - 108} ${y}, ${DRX - DT / 2 - 6} ${y}`} />
-          ))}
-          {DY.map((y, i) => (
-            <g key={`e${i}`} className="hf-ends">
-              <circle cx={DLX + DT / 2 + 6} cy={y} r="2.6" />
-              <circle cx={DRX - DT / 2 - 6} cy={y} r="2.6" />
-            </g>
-          ))}
-        </svg>
-        {LEFT.map((t, i) => <Tile key={t.id} tool={t} cx={DLX} cy={DY[i]} size={DT} w={DW} h={DH} i={i} />)}
-        {RIGHT.map((t, i) => <Tile key={t.id} tool={t} cx={DRX} cy={DY[i]} size={DT} w={DW} h={DH} i={i} />)}
-        <Agent box={DA} w={DW} h={DH} />
-      </div>
+  const root = useRef<HTMLDivElement>(null);
 
-      {/* Mobile: four tools above, four below */}
-      <div className="hf-stage hf-stage--v" aria-hidden="true">
-        <svg className="hf-svg" viewBox={`0 0 ${MW} ${MH}`} preserveAspectRatio="xMidYMid meet">
-          {MX.map((x, i) => (
-            <path key={`t${i}`} className="hf-line" style={{ animationDelay: `${-i * 0.23}s` }}
-              d={`M${MA.x + MA.w / 2 + (i - 1.5) * 18} ${MA.y} C ${MA.x + MA.w / 2 + (i - 1.5) * 18} ${MA.y - 45}, ${x} ${MTY + 80}, ${x} ${MTY + MT / 2 + 6}`} />
-          ))}
-          {MX.map((x, i) => (
-            <path key={`b${i}`} className="hf-line" style={{ animationDelay: `${-i * 0.23 - 0.1}s` }}
-              d={`M${MA.x + MA.w / 2 + (i - 1.5) * 18} ${MA.y + MA.h} C ${MA.x + MA.w / 2 + (i - 1.5) * 18} ${MA.y + MA.h + 45}, ${x} ${MBY - 80}, ${x} ${MBY - MT / 2 - 6}`} />
-          ))}
-          {MX.map((x, i) => (
-            <g key={`m${i}`} className="hf-ends">
-              <circle cx={x} cy={MTY + MT / 2 + 6} r="2.4" />
-              <circle cx={x} cy={MBY - MT / 2 - 6} r="2.4" />
-            </g>
-          ))}
-        </svg>
-        {LEFT.slice(0, 4).map((t, i) => <Tile key={t.id} tool={t} cx={MX[i]} cy={MTY} size={MT} w={MW} h={MH} i={i} />)}
-        {RIGHT.slice(0, 4).map((t, i) => <Tile key={t.id} tool={t} cx={MX[i]} cy={MBY} size={MT} w={MW} h={MH} i={i + 4} />)}
-        <Agent box={MA} w={MW} h={MH} />
-      </div>
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const stages = [
+      { node: el.querySelector<HTMLElement>(".hf-stage--h"), layout: D },
+      { node: el.querySelector<HTMLElement>(".hf-stage--v"), layout: M }
+    ];
+    let raf = 0;
+    let visible = true;
+    const t0 = performance.now() - 4000;
+
+    const paint = (now: number) => {
+      const t = (now - t0) / 1000;
+      for (const s of stages) {
+        if (!s.node) continue;
+        const pxW = s.node.clientWidth;
+        if (!pxW) continue; // hidden at this breakpoint
+        const scale = pxW / s.layout.w; // px per stage unit
+        const tiles = s.node.querySelectorAll<HTMLElement>(".hf-tile__body");
+        const offs: [number, number][] = [];
+        tiles.forEach((body, i) => {
+          const [x, y, r] = drift(i, t);
+          offs[i] = [x, y];
+          body.style.transform = `translate3d(${(x * scale).toFixed(2)}px, ${(y * scale).toFixed(2)}px, 0) rotate(${r.toFixed(2)}deg)`;
+        });
+        s.node.querySelectorAll<SVGPathElement>("path.hf-line").forEach((p) => {
+          const li = Number(p.dataset.line);
+          const l = s.layout.lines[li];
+          const o = offs[l.tile] || [0, 0];
+          p.setAttribute("d", pathD(l, o[0], o[1]));
+        });
+        s.node.querySelectorAll<SVGCircleElement>("circle.hf-end").forEach((c) => {
+          const l = s.layout.lines[Number(c.dataset.line)];
+          const o = offs[l.tile] || [0, 0];
+          c.setAttribute("cx", String(f(l.end[0] + o[0])));
+          c.setAttribute("cy", String(f(l.end[1] + o[1])));
+        });
+      }
+    };
+
+    const loop = (now: number) => {
+      paint(now);
+      raf = requestAnimationFrame(loop);
+    };
+    const stop = () => { cancelAnimationFrame(raf); raf = 0; };
+    const start = () => {
+      if (raf || mq.matches || !visible || document.hidden) return;
+      raf = requestAnimationFrame(loop);
+    };
+    const reset = () => {
+      stop();
+      el.querySelectorAll<HTMLElement>(".hf-tile__body").forEach((b) => { b.style.transform = ""; });
+      for (const s of stages) {
+        if (!s.node) continue;
+        s.node.querySelectorAll<SVGPathElement>("path.hf-line").forEach((p) => p.setAttribute("d", pathD(s.layout.lines[Number(p.dataset.line)], 0, 0)));
+        s.node.querySelectorAll<SVGCircleElement>("circle.hf-end").forEach((c) => {
+          const l = s.layout.lines[Number(c.dataset.line)];
+          c.setAttribute("cx", String(l.end[0]));
+          c.setAttribute("cy", String(l.end[1]));
+        });
+      }
+    };
+
+    const io = new IntersectionObserver((entries) => {
+      visible = entries.some((e) => e.isIntersecting);
+      if (visible) start(); else stop();
+    });
+    io.observe(el);
+    const onVis = () => (document.hidden ? stop() : start());
+    const onMq = () => (mq.matches ? reset() : start());
+    document.addEventListener("visibilitychange", onVis);
+    mq.addEventListener("change", onMq);
+    start();
+
+    return () => {
+      stop();
+      io.disconnect();
+      document.removeEventListener("visibilitychange", onVis);
+      mq.removeEventListener("change", onMq);
+    };
+  }, []);
+
+  const all = [...LEFT, ...RIGHT].map((t) => t.name).join(", ");
+  return (
+    <div className="hf" ref={root} role="img" aria-label={`The 3x Agentic AI agent connected to ${all}`}>
+      <Stage layout={D} kind="h" />
+      <Stage layout={M} kind="v" />
     </div>
   );
 }
