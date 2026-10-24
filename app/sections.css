@@ -5,6 +5,25 @@
 /* Hero heading accent */
 .x3-accent { color: #FF6002 !important; -webkit-text-fill-color: #FF6002 !important; }
 
+/* Hero heading typer: the orange phrase types through a few phrases (MotionLayer.tsx). The box
+   is sized in JS for the longest phrase; the caret takes no width, so nothing reflows. */
+.x3-typer.mx-wi { position: relative; white-space: nowrap; text-align: left; }
+.x3-typer.mx-wi.is-own-line { text-align: center; }
+.x3-typer__caret {
+  display: inline-block;
+  width: max(2px, 0.035em);
+  height: 0.8em;
+  margin-left: 0.05em;
+  margin-right: calc(-0.05em - max(2px, 0.035em));
+  vertical-align: -0.04em;
+  background: #FF6002;
+  border-radius: 1px;
+  animation: x3-caret 1.05s steps(1, end) infinite;
+}
+.x3-typer.is-busy .x3-typer__caret { animation: none; opacity: 1; }
+@keyframes x3-caret { 0%, 50% { opacity: 1; } 50.01%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .x3-typer__caret { display: none; animation: none; } }
+
 @keyframes x3-marquee {
   from { transform: translate3d(0, 0, 0); }
   to { transform: translate3d(-50%, 0, 0); }

@@ -77,6 +77,89 @@ function findDecks(root: ParentNode): HTMLElement[][] {
   return out;
 }
 
+// Hero heading typer (Oct 24 2026): the orange phrase types through these, in a loop, once the
+// word reveal has finished. Its box is sized for the longest phrase so the heading never reflows.
+const TYPER_PHRASES = ["AI Automation", "Workflow Automation", "Agent Engineering", "Super Intelligence"];
+
+function setupTyper(el: HTMLElement): { start: () => void; stop: () => void } {
+  const first = (el.textContent || TYPER_PHRASES[0]).trim();
+  const txt = document.createElement("span");
+  txt.className = "x3-typer__txt";
+  txt.textContent = first;
+  const caret = document.createElement("span");
+  caret.className = "x3-typer__caret";
+  caret.setAttribute("aria-hidden", "true");
+  el.textContent = "";
+  el.append(txt, caret);
+
+  // Reserve the longest phrase's width; if it is wider than the heading (small phones), scale the
+  // phrase's font just enough to fit on one line. Centred when it sits on its own line.
+  const fit = () => {
+    el.style.fontSize = "";
+    el.style.minWidth = "";
+    const m = document.createElement("span");
+    m.style.cssText = "position:absolute;left:0;top:0;visibility:hidden;white-space:nowrap";
+    el.appendChild(m);
+    let w = 0;
+    TYPER_PHRASES.forEach((p) => { m.textContent = p; w = Math.max(w, m.getBoundingClientRect().width); });
+    m.remove();
+    const fs = parseFloat(getComputedStyle(el).fontSize) || 16;
+    w += fs * 0.1; // room for the caret
+    const h = el.closest("h1");
+    const avail = h ? h.clientWidth - 2 : w;
+    if (w > avail && w > 0) {
+      el.style.fontSize = `${fs * (avail / w)}px`;
+      w = avail;
+    }
+    el.style.minWidth = `${Math.ceil(w)}px`;
+    const host = el.parentElement;
+    const prev = host?.previousElementSibling;
+    const ownLine = !prev || Math.abs(prev.getBoundingClientRect().top - (host as HTMLElement).getBoundingClientRect().top) > 4;
+    el.classList.toggle("is-own-line", ownLine);
+  };
+  fit();
+  let rt = 0;
+  const onResize = () => { clearTimeout(rt); rt = window.setTimeout(fit, 120); };
+  window.addEventListener("resize", onResize);
+  document.fonts?.ready.then(fit).catch(() => {});
+
+  let timer = 0;
+  let stopped = false;
+  let idx = 0;
+  const later = (fn: () => void, ms: number) => { if (!stopped) timer = window.setTimeout(fn, ms); };
+  const type = (word: string, n: number) => {
+    el.classList.add("is-busy");
+    txt.textContent = word.slice(0, n);
+    if (n < word.length) later(() => type(word, n + 1), 70);
+    else { el.classList.remove("is-busy"); later(() => erase(word.length), 1600); }
+  };
+  const erase = (n: number) => {
+    el.classList.add("is-busy");
+    const word = TYPER_PHRASES[idx];
+    txt.textContent = word.slice(0, n);
+    if (n > 0) later(() => erase(n - 1), 40);
+    else {
+      idx = (idx + 1) % TYPER_PHRASES.length;
+      el.classList.remove("is-busy");
+      later(() => type(TYPER_PHRASES[idx], 1), 320);
+    }
+  };
+  return {
+    start: () => {
+      if (stopped || el.classList.contains("is-typing")) return;
+      el.classList.add("is-typing");
+      idx = Math.max(0, TYPER_PHRASES.indexOf(first));
+      later(() => erase(TYPER_PHRASES[idx].length), 1600);
+    },
+    stop: () => {
+      stopped = true;
+      clearTimeout(timer);
+      clearTimeout(rt);
+      window.removeEventListener("resize", onResize);
+    },
+  };
+}
+
 function splitWords(h: HTMLElement) {
   if (h.dataset.mxSplit) return;
   const text = h.textContent || "";
@@ -86,6 +169,11 @@ function splitWords(h: HTMLElement) {
   const words: { w: string; cls: string }[] = [];
   Array.from(h.childNodes).forEach((n) => {
     const cls = n.nodeType === 1 ? (n as HTMLElement).className : "";
+    if (n.nodeType === 1 && (n as HTMLElement).classList.contains("x3-typer")) {
+      const whole = (n.textContent || "").trim();
+      if (whole) words.push({ w: whole, cls });
+      return;
+    }
     (n.textContent || "").trim().split(/\s+/).filter(Boolean).forEach((w) => words.push({ w, cls }));
   });
   h.dataset.mxSplit = "1";
@@ -133,6 +221,7 @@ const CLEAR = "transform,opacity,visibility,transition";
 function initPage(): () => void {
   const vw = window.innerWidth;
   const mm = gsap.matchMedia();
+  const typerStops: (() => void)[] = [];
   const ctx = gsap.context(() => {
     const scope = document.body;
     const stacks = findStacks(scope);
@@ -151,9 +240,13 @@ function initPage(): () => void {
       const widget = h.closest<HTMLElement>(".elementor-widget-heading");
       if (widget) { widget.classList.remove("elementor-invisible"); special.add(widget); }
       splitWords(h);
+      const typerEl = h.querySelector<HTMLElement>(".mx-wi.x3-typer");
+      const typer = typerEl ? setupTyper(typerEl) : null;
+      if (typer) typerStops.push(typer.stop);
       gsap.fromTo(h.querySelectorAll(".mx-wi"), { yPercent: 110, rotate: 3, opacity: 0 },
         { yPercent: 0, rotate: 0, opacity: 1, duration: 1.1, ease: "power3.out", stagger: 0.07, delay: 0.15 + i * 0.1,
-          scrollTrigger: { trigger: h, start: "top 92%", once: true } });
+          scrollTrigger: { trigger: h, start: "top 92%", once: true },
+          onComplete: () => typer?.start() });
     });
 
     // 2) Entrance reveals for every element the kit marks with an entrance animation.
@@ -322,6 +415,7 @@ function initPage(): () => void {
   return () => {
     clearTimeout(t1); clearTimeout(t2);
     window.removeEventListener("load", refresh);
+    typerStops.forEach((s) => s());
     mm.revert();
     ctx.revert();
   };
