@@ -80,16 +80,23 @@ function findDecks(root: ParentNode): HTMLElement[][] {
 function splitWords(h: HTMLElement) {
   if (h.dataset.mxSplit) return;
   const text = h.textContent || "";
-  if (!text.trim() || h.children.length) return;
+  // Plain text, or text with flat inline spans (e.g. an accent colour span) — a span's
+  // class rides onto each of its words so the colour survives the word reveal.
+  if (!text.trim() || Array.from(h.children).some((c) => c.children.length)) return;
+  const words: { w: string; cls: string }[] = [];
+  Array.from(h.childNodes).forEach((n) => {
+    const cls = n.nodeType === 1 ? (n as HTMLElement).className : "";
+    (n.textContent || "").trim().split(/\s+/).filter(Boolean).forEach((w) => words.push({ w, cls }));
+  });
   h.dataset.mxSplit = "1";
-  h.setAttribute("aria-label", text.trim());
+  h.setAttribute("aria-label", text.trim().replace(/\s+/g, " "));
   h.textContent = "";
-  text.trim().split(/\s+/).forEach((w, i, arr) => {
+  words.forEach(({ w, cls }, i, arr) => {
     const outer = document.createElement("span");
     outer.className = "mx-w";
     outer.setAttribute("aria-hidden", "true");
     const inner = document.createElement("span");
-    inner.className = "mx-wi";
+    inner.className = cls ? `mx-wi ${cls}` : "mx-wi";
     inner.textContent = w;
     outer.appendChild(inner);
     h.appendChild(outer);
