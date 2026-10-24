@@ -48,7 +48,7 @@ function withTilt(l: Layout, kx: number, ky: number): Layout {
 /* Desktop stage 960 x 440: tiles on two gentle arcs, agent in the middle. */
 function desktop(): Layout {
   const w = 960, h = 440, size = 64;
-  const agent: Box = { x: 370, y: 154, w: 220, h: 132 };
+  const agent: Box = { x: 358, y: 128, w: 244, h: 184 };
   const ys = [44, 132, 220, 308, 396];
   const xs = [160, 98, 76, 98, 160];
   const nodes: FlowNode[] = [];
@@ -74,7 +74,7 @@ function desktop(): Layout {
 /* Mobile stage 340 x 440: four tools above the agent, four below. */
 function mobile(): Layout {
   const w = 340, h = 440, size = 58;
-  const agent: Box = { x: 84, y: 168, w: 172, h: 104 };
+  const agent: Box = { x: 78, y: 152, w: 184, h: 136 };
   const xs = [46, 128, 212, 294];
   const top = [56, 44, 44, 56];
   const bottom = [384, 396, 396, 384];
@@ -108,6 +108,16 @@ const tileTf = (n: FlowNode, x: number, y: number, r: number, rx: number, ry: nu
   return `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotateX(${(bx + rx).toFixed(2)}deg) rotateY(${(by + ry).toFixed(2)}deg) rotateZ(${r.toFixed(2)}deg)`;
 };
 const DEPTH = 13; // glass thickness in px (stacked edge layers)
+const ADEPTH = 18; // the agent centrepiece is a thicker slab of glass
+/* The agent cuboid stays put (the lines start on its edges) and only sways in 3D,
+   so its side and bottom faces show and the light moves across the front. */
+const AGENT_TILT: [number, number] = [9, -11];
+const agentTf = (t: number) => {
+  const TAU = Math.PI * 2;
+  const rx = AGENT_TILT[0] + 3 * Math.sin((TAU * t) / 11 + 0.6);
+  const ry = AGENT_TILT[1] + 9 * Math.sin((TAU * t) / 14.5);
+  return `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+};
 const pathD = (l: Line, dx: number, dy: number) =>
   `M${l.d0[0]} ${l.d0[1]} C ${l.c1[0]} ${l.c1[1]}, ${f(l.c2[0] + dx)} ${f(l.c2[1] + dy)}, ${f(l.end[0] + dx)} ${f(l.end[1] + dy)}`;
 
@@ -176,8 +186,16 @@ function Stage({ layout, kind }: { layout: Layout; kind: "h" | "v" }) {
         </span>
       ))}
       <span className="hf-agent" style={{ left: pct(agent.x, w), top: pct(agent.y, h), width: pct(agent.w, w), height: pct(agent.h, h) }}>
-        <img className="hf-agent__mark" src="/img/logo1s.webp" alt="" width={1500} height={235} decoding="async" />
-        <span className="hf-agent__status"><i aria-hidden="true" />AI agent</span>
+        <span className="hf-agent__body" style={{ transform: agentTf(0) }}>
+          <span className="hf-glass hf-glass--back" style={{ transform: `translateZ(-${ADEPTH}px)` }} />
+          {Array.from({ length: ADEPTH - 1 }, (_, k) => (
+            <span key={k} className="hf-glass hf-glass--edge" style={{ transform: `translateZ(-${k + 1}px)` }} />
+          ))}
+          <span className="hf-glass hf-glass--front hf-agent__front">
+            <img className="hf-agent__mark" src="/img/3x-mark.svg" alt="3x Agentic" width={149} height={142} decoding="async" />
+            <span className="hf-agent__status"><i aria-hidden="true" />AI agent</span>
+          </span>
+        </span>
       </span>
     </div>
   );
@@ -205,6 +223,8 @@ export default function HeroFlow() {
         const pxW = s.node.clientWidth;
         if (!pxW) continue; // hidden at this breakpoint
         const scale = pxW / s.layout.w; // px per stage unit
+        const ab = s.node.querySelector<HTMLElement>(".hf-agent__body");
+        if (ab) ab.style.transform = agentTf(t);
         const tiles = s.node.querySelectorAll<HTMLElement>(".hf-tile__body");
         const offs: [number, number][] = [];
         tiles.forEach((body, i) => {
@@ -241,6 +261,8 @@ export default function HeroFlow() {
       for (const s of stages) {
         if (!s.node) continue;
         s.node.querySelectorAll<HTMLElement>(".hf-tile__body").forEach((b, i) => { b.style.transform = tileTf(s.layout.nodes[i], 0, 0, 0, 0, 0); });
+        const ab = s.node.querySelector<HTMLElement>(".hf-agent__body");
+        if (ab) ab.style.transform = agentTf(0);
         s.node.querySelectorAll<SVGPathElement>("path.hf-line").forEach((p) => p.setAttribute("d", pathD(s.layout.lines[Number(p.dataset.line)], 0, 0)));
         s.node.querySelectorAll<SVGCircleElement>("circle.hf-end").forEach((c) => {
           const l = s.layout.lines[Number(c.dataset.line)];
