@@ -225,20 +225,7 @@
   perspective: 900px;
   animation: hf-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
-.hf-agent::before {
-  content: "";
-  position: absolute;
-  inset: -4% -3%;
-  z-index: -1;
-  pointer-events: none;
-  background-image:
-    linear-gradient(to right, rgba(20, 18, 16, 0.07) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(20, 18, 16, 0.07) 1px, transparent 1px);
-  background-size: 22px 22px;
-  background-position: center;
-  -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent 100%);
-  mask-image: radial-gradient(closest-side, #000 70%, transparent 100%);
-}
+/* middle box is a frosted fill (not see-through): no grid layer under it */
 /* the agent centrepiece: a larger, thicker water-glass cuboid (same build as the tiles) */
 .hf-agent__body {
   position: absolute;
@@ -247,17 +234,28 @@
 }
 .hf-agent .hf-glass { border-radius: 15% / 20%; }
 .hf-agent .hf-glass--back {
+  background: rgba(255, 238, 226, 0.55);
+  border-color: rgba(255, 150, 90, 0.18);
+  /* slight warm orange shadow (about a third of the old adc601e one) */
   box-shadow:
     0 0 0 1px rgba(20, 18, 16, 0.03),
-    0 18px 24px -16px rgba(20, 18, 16, 0.22);
+    0 16px 34px -14px rgba(255, 96, 2, 0.16),
+    0 4px 16px rgba(255, 96, 2, 0.05);
+}
+.hf-agent .hf-glass--edge {
+  background: rgba(255, 236, 222, 0.16);
+  border-color: rgba(255, 255, 255, 0.55);
 }
 .hf-agent__front {
   flex-direction: column;
   gap: 10%;
+  /* soft frosted fill with a slight orange tint */
   background:
-    linear-gradient(150deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.02) 40%, rgba(255, 255, 255, 0) 70%, rgba(220, 228, 234, 0.12) 100%);
-  -webkit-backdrop-filter: blur(1.5px) saturate(125%);
-  backdrop-filter: blur(1.5px) saturate(125%);
+    linear-gradient(150deg, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0) 45%),
+    linear-gradient(rgba(255, 96, 2, 0.12), rgba(255, 96, 2, 0.06)),
+    linear-gradient(rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.6));
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
   box-shadow:
     inset 0 2px 1px -0.5px #fff,
     inset 0 0 0 2px rgba(255, 255, 255, 0.6),
