@@ -3,6 +3,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { sendFormEmails } from "@/lib/mail";
+import { saveLead, markLeadEmailed } from "@/lib/leads";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -86,7 +87,14 @@ export async function POST(request: Request) {
   }
 
   try {
+    // Save first: the lead is kept even if the email fails. null = Supabase not connected or the save failed.
+    const leadId = await saveLead(kind, result.data as Record<string, string>, page ?? "");
     const sent = await sendFormEmails(kind, result.data as Record<string, string>, page ?? "");
+    if (leadId && sent.ok) await markLeadEmailed(leadId);
+    if (leadId && !sent.ok) {
+      console.error("[forms] lead saved but email failed:", sent.code, sent.ok ? "" : sent.detail);
+      return NextResponse.json({ ok: true, message: OK_MESSAGE[kind] });
+    }
     if (!sent.ok && sent.code === "not_configured") {
       console.error("[forms] RESEND_API_KEY or CONTACT_TO_EMAIL is not set; nothing was sent.");
       return NextResponse.json({ ok: false, message: "The form is not set up yet, so your message was not sent. Please email us directly." }, { status: 503 });
