@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { Analytics } from "@vercel/analytics/next";
 import Header from "@/components/kit/Header";
 import Footer from "@/components/kit/Footer";
 import KitBehaviors from "@/components/kit/KitBehaviors";
@@ -51,6 +52,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Footer />
         <KitBehaviors />
         <MotionLayer />
+        <Analytics />
       </body>
     </html>
   );
